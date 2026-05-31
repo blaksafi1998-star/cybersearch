@@ -64,8 +64,16 @@ function CopyButton({ text }: { text: string }) {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* noop */ }
   };
   return (
-    <button onClick={copy} title="نسخ الرابط" className="p-1.5 rounded hover:bg-primary/20 text-muted-foreground hover:text-primary transition-colors flex-shrink-0">
-      {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+    <button
+      onClick={copy}
+      title="نسخ الرابط"
+      className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-mono border transition-all duration-200 flex-shrink-0 ${
+        copied
+          ? "bg-emerald-400/10 border-emerald-400/30 text-emerald-400"
+          : "bg-primary/8 border-primary/25 text-primary/60 hover:bg-primary/20 hover:text-primary hover:border-primary/50"
+      }`}
+    >
+      {copied ? <><Check className="h-3 w-3" /> تم النسخ</> : <><Copy className="h-3 w-3" /> نسخ</>}
     </button>
   );
 }
