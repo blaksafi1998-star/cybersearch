@@ -31,12 +31,13 @@ type SearchMode = "clearnet" | "darkweb";
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Shield, Search, Globe, Server, Lock, Bug, Code, Eye, AlertTriangle, Target,
   Database, Mail, Network, FileText, Radio, ScanLine, BookOpen, Flame, MessageSquare,
-  ShoppingBag, Package, Map, Link, Anchor, BookMarked, Activity, Wifi, Brain,
-  AlertOctagon: AlertCircle,
+  ShoppingBag, Package, Map, Link, Anchor, BookMarked, Activity, Wifi, Brain, Zap,
+  AlertOctagon: AlertCircle, Globe2: Globe,
 };
 
 const CATEGORY_COLORS: Record<string, string> = {
   "news": "text-blue-400 bg-blue-400/10 border-blue-400/30",
+  "forum": "text-blue-300 bg-blue-300/10 border-blue-300/30",
   "code": "text-emerald-400 bg-emerald-400/10 border-emerald-400/30",
   "repository": "text-emerald-400 bg-emerald-400/10 border-emerald-400/30",
   "encyclopedia": "text-sky-400 bg-sky-400/10 border-sky-400/30",
@@ -44,6 +45,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   "malicious": "text-red-500 bg-red-500/10 border-red-500/30",
   "threat-intel": "text-orange-400 bg-orange-400/10 border-orange-400/30",
   "host-intel": "text-purple-400 bg-purple-400/10 border-purple-400/30",
+  "geolocation": "text-teal-400 bg-teal-400/10 border-teal-400/30",
   "scan": "text-cyan-400 bg-cyan-400/10 border-cyan-400/30",
   "breach": "text-red-400 bg-red-400/10 border-red-400/30",
   "search": "text-primary/80 bg-primary/10 border-primary/30",
@@ -51,6 +53,19 @@ const CATEGORY_COLORS: Record<string, string> = {
   "markets": "text-yellow-400 bg-yellow-400/10 border-yellow-400/30",
   "intelligence": "text-violet-400 bg-violet-400/10 border-violet-400/30",
   "directory": "text-indigo-400 bg-indigo-400/10 border-indigo-400/30",
+  "dns": "text-cyan-300 bg-cyan-300/10 border-cyan-300/30",
+  "domain": "text-sky-300 bg-sky-300/10 border-sky-300/30",
+  "certificates": "text-green-400 bg-green-400/10 border-green-400/30",
+  "reputation": "text-orange-300 bg-orange-300/10 border-orange-300/30",
+  "archive": "text-stone-400 bg-stone-400/10 border-stone-400/30",
+  "pastes": "text-pink-400 bg-pink-400/10 border-pink-400/30",
+  "osint": "text-violet-300 bg-violet-300/10 border-violet-300/30",
+  "gateway": "text-purple-300 bg-purple-300/10 border-purple-300/30",
+  "api": "text-lime-400 bg-lime-400/10 border-lime-400/30",
+  "emails": "text-pink-300 bg-pink-300/10 border-pink-300/30",
+  "hosts": "text-amber-400 bg-amber-400/10 border-amber-400/30",
+  "malware": "text-red-500 bg-red-500/10 border-red-500/30",
+  "tool": "text-slate-400 bg-slate-400/10 border-slate-400/30",
 };
 
 function getCategoryStyle(cat: string | null | undefined) {
@@ -389,8 +404,11 @@ export default function Home() {
               <div className="glass-card p-3 border-destructive/30 flex items-start gap-3 text-xs text-muted-foreground">
                 <Skull className="h-4 w-4 text-destructive flex-shrink-0 mt-0.5" />
                 <span>
-                  <strong className="text-destructive">ملاحظة:</strong> هذه روابط بحث مباشرة لمحركات الإنترنت المظلم. الروابط عبر Tor2Web (.onion.ly) تعمل من متصفح عادي. للوصول الكامل والآمن، استخدم{" "}
-                  <a href="https://www.torproject.org/download/" target="_blank" rel="noopener noreferrer" className="text-destructive underline">متصفح Tor</a>.
+                  <strong className="text-destructive">الإنترنت المظلم:</strong> النتائج مجلوبة مباشرةً من{" "}
+                  <a href="https://ahmia.fi" target="_blank" rel="noopener noreferrer" className="text-destructive underline">Ahmia.fi</a>
+                  {" "}— أكبر فهرس حقيقي لمواقع .onion. الروابط تحتاج{" "}
+                  <a href="https://www.torproject.org/download/" target="_blank" rel="noopener noreferrer" className="text-destructive underline">متصفح Tor</a>
+                  {" "}للوصول الكامل. المحركات الأخرى في القائمة تعمل مباشرةً من المتصفح العادي.
                 </span>
               </div>
             )}
