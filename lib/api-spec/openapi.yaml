@@ -1,0 +1,314 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: CyberSearch Advanced Search Tool API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: search
+    description: Search operations
+  - name: history
+    description: Search history operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /search:
+    get:
+      operationId: search
+      tags: [search]
+      summary: Perform a web search
+      description: Search the web using a selected engine
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search query
+        - name: engine
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Search engine identifier
+        - name: mode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [clearnet, darkweb]
+            default: clearnet
+          description: Search mode
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+          description: Page number
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+          description: Maximum number of results to return
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchPayload"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /search/engines:
+    get:
+      operationId: getSearchEngines
+      tags: [search]
+      summary: Get available search engines
+      description: Returns list of available search engines by category
+      responses:
+        "200":
+          description: List of search engines
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnginesResponse"
+
+  /search/history:
+    get:
+      operationId: getSearchHistory
+      tags: [history]
+      summary: Get search history
+      description: Returns recent search history
+      responses:
+        "200":
+          description: Search history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SearchHistoryItem"
+    post:
+      operationId: saveSearch
+      tags: [history]
+      summary: Save a search to history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchHistoryInput"
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchHistoryItem"
+
+  /search/history/{id}:
+    delete:
+      operationId: deleteSearchHistory
+      tags: [history]
+      summary: Delete a search history entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /search/history/clear:
+    delete:
+      operationId: clearSearchHistory
+      tags: [history]
+      summary: Clear all search history
+      responses:
+        "204":
+          description: Cleared
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    SearchResult:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        description:
+          type: string
+        source:
+          type: string
+        onionAddress:
+          type: ["string", "null"]
+        category:
+          type: ["string", "null"]
+        verified:
+          type: ["boolean", "null"]
+      required:
+        - title
+        - url
+        - description
+        - source
+
+    SearchPayload:
+      type: object
+      properties:
+        query:
+          type: string
+        engine:
+          type: string
+        mode:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchResult"
+        totalResults:
+          type: ["integer", "null"]
+        searchTime:
+          type: number
+        page:
+          type: integer
+        hasMore:
+          type: boolean
+        relatedSearches:
+          type: array
+          items:
+            type: string
+      required:
+        - query
+        - engine
+        - mode
+        - results
+        - searchTime
+        - page
+        - hasMore
+        - relatedSearches
+
+    SearchEngine:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        mode:
+          type: string
+          enum: [clearnet, darkweb, both]
+        category:
+          type: string
+        icon:
+          type: string
+        isDefault:
+          type: boolean
+      required:
+        - id
+        - name
+        - description
+        - mode
+        - category
+        - icon
+        - isDefault
+
+    EnginesResponse:
+      type: object
+      properties:
+        clearnet:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchEngine"
+        darkweb:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchEngine"
+      required:
+        - clearnet
+        - darkweb
+
+    SearchHistoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        query:
+          type: string
+        engine:
+          type: string
+        mode:
+          type: string
+        resultsCount:
+          type: integer
+        searchedAt:
+          type: string
+      required:
+        - id
+        - query
+        - engine
+        - mode
+        - resultsCount
+        - searchedAt
+
+    SearchHistoryInput:
+      type: object
+      properties:
+        query:
+          type: string
+        engine:
+          type: string
+        mode:
+          type: string
+        resultsCount:
+          type: integer
+      required:
+        - query
+        - engine
+        - mode
+        - resultsCount
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

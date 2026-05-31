@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "CyberSearch - أداة البحث المتقدمة"
+version = "1.0.0"
+id = "artifacts/cyber-search"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20965
+
+[services.development]
+run = "pnpm --filter @workspace/cyber-search run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cyber-search", "run", "build" ]
+publicDir = "artifacts/cyber-search/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20965"
+BASE_PATH = "/"
