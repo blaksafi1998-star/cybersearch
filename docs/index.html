@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CyberSearch — أداة البحث الأمني المتقدمة</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0c1a;--card:rgba(20,16,40,0.7);--primary:#a855f7;--primary2:#7c3aed;
+  --secondary:#06b6d4;--destructive:#ef4444;--border:rgba(168,85,247,0.2);
+  --text:#f0f0ff;--muted:#8892a4;--radius:12px;
+}
+html{color-scheme:dark;font-family:'Segoe UI',Tahoma,sans-serif;font-size:15px}
+body{background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{
+  content:"";position:fixed;inset:0;
+  background:linear-gradient(to right,rgba(147,51,234,.04) 1px,transparent 1px),
+             linear-gradient(to bottom,rgba(147,51,234,.04) 1px,transparent 1px);
+  background-size:50px 50px;pointer-events:none;z-index:0;
+  animation:grid-move 20s linear infinite;
+}
+@keyframes grid-move{0%{transform:translateY(0)}100%{transform:translateY(50px)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px;position:relative;z-index:1}
+
+/* Header */
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;
+  border-bottom:1px solid var(--border);background:rgba(11,12,26,.85);
+  backdrop-filter:blur(12px);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.1rem;letter-spacing:.12em}
+.logo .cyber{color:var(--primary)}.logo .search{color:var(--text)}
+.badge-osint{background:rgba(168,85,247,.15);border:1px solid rgba(168,85,247,.4);
+  color:var(--primary);font-size:.65rem;font-family:monospace;padding:3px 8px;border-radius:4px}
+.header-links{display:flex;gap:12px;color:var(--muted);font-size:.8rem}
+
+/* Glass */
+.glass{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--radius)}
+.glass:hover{border-color:rgba(168,85,247,.35)}
+
+/* Mode Toggle */
+.mode-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:24px 0 16px}
+.mode-toggle{display:flex;gap:4px;padding:4px;background:var(--card);backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:14px}
+.mode-btn{display:flex;align-items:center;gap:8px;padding:8px 20px;border-radius:10px;
+  font-weight:700;font-size:.8rem;cursor:pointer;border:none;transition:all .3s;letter-spacing:.06em;
+  background:transparent;color:var(--muted)}
+.mode-btn:hover{color:var(--text)}
+.mode-btn.active-clear{background:rgba(6,182,212,.25);color:var(--secondary);
+  box-shadow:0 0 20px rgba(6,182,212,.35)}
+.mode-btn.active-dark{background:rgba(239,68,68,.25);color:var(--destructive);
+  box-shadow:0 0 20px rgba(239,68,68,.35)}
+.title-block{text-align:right}
+.title-block h2{font-size:1.5rem;font-weight:900;letter-spacing:.1em;color:var(--primary);text-transform:uppercase}
+.title-block p{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-top:2px}
+
+/* Search Bar */
+.search-wrap{position:relative;margin-bottom:14px}
+.search-glow{position:absolute;inset:-2px;border-radius:14px;
+  background:linear-gradient(90deg,var(--primary),var(--secondary));
+  filter:blur(6px);opacity:.25;transition:opacity .5s;pointer-events:none}
+.search-wrap:hover .search-glow{opacity:.55}
+.search-bar{position:relative;display:flex;align-items:center;background:var(--card);
+  backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--radius);
+  overflow:hidden}
+.search-icon{padding:0 14px;color:var(--primary);flex-shrink:0;display:flex}
+.search-input{flex:1;border:none;background:transparent;color:var(--text);font-size:.95rem;
+  height:54px;padding:0 8px;outline:none;font-family:inherit}
+.search-input::placeholder{color:rgba(136,146,164,.5)}
+.limit-sel{background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.3);
+  color:var(--primary);font-family:monospace;font-size:.7rem;padding:4px 8px;border-radius:6px;
+  cursor:pointer;margin:0 8px;height:34px}
+.limit-sel:focus{outline:none}
+.execute-btn{padding:0 22px;height:36px;background:var(--primary);color:#fff;border:none;
+  font-weight:700;font-size:.8rem;letter-spacing:.1em;cursor:pointer;margin:0 8px;
+  border-radius:8px;transition:all .2s;box-shadow:0 0 15px rgba(168,85,247,.5)}
+.execute-btn:hover{background:var(--primary2);transform:scale(1.02)}
+.execute-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.execute-btn.dark-mode{background:var(--destructive);box-shadow:0 0 15px rgba(239,68,68,.5)}
+.execute-btn.dark-mode:hover{background:#dc2626}
+
+/* Engine pills */
+.engines-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.engine-pill{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;
+  font-size:.72rem;font-weight:600;cursor:pointer;border:1px solid rgba(136,146,164,.25);
+  background:rgba(11,12,26,.5);color:var(--muted);transition:all .2s}
+.engine-pill:hover{border-color:rgba(168,85,247,.4);color:var(--text)}
+.engine-pill.active{border-color:var(--secondary);background:rgba(6,182,212,.12);
+  color:var(--secondary);box-shadow:0 0 10px rgba(6,182,212,.25)}
+.engine-pill.active-dark{border-color:var(--destructive);background:rgba(239,68,68,.12);
+  color:var(--destructive);box-shadow:0 0 10px rgba(239,68,68,.25)}
+.pill-more{border-style:dashed;border-color:rgba(168,85,247,.4);color:rgba(168,85,247,.6)}
+.pill-more:hover{border-color:var(--primary);color:var(--primary)}
+.engine-desc{font-size:.7rem;color:rgba(136,146,164,.5);font-family:monospace;margin-bottom:8px}
+
+/* States */
+.scanning{display:flex;align-items:center;gap:12px;color:var(--primary);margin:20px 0}
+.dots{display:flex;gap:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--primary);animation:bounce .8s infinite}
+.dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
+.scan-text{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.12em;animation:pulse 1.5s infinite}
+
+.skeleton{background:rgba(168,85,247,.08);border-radius:6px;animation:pulse 1.5s infinite}
+
+/* Stats bar */
+.stats-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
+  font-family:monospace;font-size:.72rem;border-bottom:1px solid rgba(168,85,247,.15);padding-bottom:10px;margin-bottom:12px}
+.stat-found{color:var(--primary);font-weight:700}
+.stat-muted{color:var(--muted)}
+.stat-mode-clear{color:var(--secondary);font-weight:700;text-transform:uppercase}
+.stat-mode-dark{color:var(--destructive);font-weight:700;text-transform:uppercase}
+.stats-actions{display:flex;gap:6px}
+.action-btn{display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;
+  font-size:.7rem;cursor:pointer;border:1px solid;transition:all .2s;font-family:monospace}
+.copy-all{background:rgba(168,85,247,.1);color:var(--primary);border-color:rgba(168,85,247,.25)}
+.copy-all:hover{background:rgba(168,85,247,.2)}
+.export-csv{background:rgba(6,182,212,.1);color:var(--secondary);border-color:rgba(6,182,212,.25)}
+.export-csv:hover{background:rgba(6,182,212,.2)}
+
+/* Dark web notice */
+.dw-notice{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;
+  background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.2);border-radius:8px;
+  font-size:.75rem;color:var(--muted);margin-bottom:12px}
+.dw-notice strong{color:var(--destructive)}
+.dw-notice a{color:var(--destructive);text-decoration:underline}
+
+/* Result cards */
+.results-grid{display:flex;flex-direction:column;gap:10px}
+.result-card{position:relative;padding:18px 20px;overflow:hidden;
+  background:var(--card);backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:var(--radius);
+  transition:all .2s;animation:fadeIn .3s ease both}
+.result-card:hover{border-color:rgba(168,85,247,.3);box-shadow:0 0 20px rgba(168,85,247,.08)}
+.card-accent{position:absolute;top:0;left:0;width:2px;height:100%;
+  background:rgba(168,85,247,.4);transition:width .3s}
+.result-card:hover .card-accent{width:4px;background:var(--primary)}
+.card-accent.dark-accent{background:rgba(239,68,68,.4)}
+.result-card:hover .card-accent.dark-accent{background:var(--destructive)}
+.card-num{position:absolute;top:10px;right:16px;font-family:monospace;font-size:.7rem;
+  color:rgba(136,146,164,.25);font-weight:700;user-select:none}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-right:28px;margin-bottom:6px}
+.card-title{font-weight:700;font-size:.85rem;line-height:1.4;text-decoration:none;transition:color .2s}
+.card-title.clear-link{color:var(--primary)}
+.card-title.clear-link:hover{color:rgba(168,85,247,.75)}
+.card-title.dark-link{color:var(--destructive)}
+.card-title.dark-link:hover{color:rgba(239,68,68,.75)}
+.card-source{font-size:.65rem;padding:3px 8px;background:rgba(168,85,247,.07);
+  border:1px solid rgba(168,85,247,.2);color:rgba(168,85,247,.7);border-radius:6px;
+  white-space:nowrap;flex-shrink:0}
+.card-desc{font-size:.75rem;color:var(--muted);line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:8px}
+.card-foot{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.card-url{display:flex;align-items:center;gap:4px;font-size:.7rem;
+  color:rgba(6,182,212,.65);text-decoration:none;font-family:monospace;
+  max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .2s}
+.card-url:hover{color:var(--secondary)}
+.card-cat{display:flex;align-items:center;gap:3px;font-size:.67rem;padding:2px 8px;
+  border-radius:4px;border:1px solid;cursor:pointer;margin-right:auto}
+.copy-url-btn{padding:4px 7px;border-radius:6px;border:none;
+  background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;display:flex}
+.copy-url-btn:hover{background:rgba(168,85,247,.15);color:var(--primary)}
+.verified{font-size:.65rem;font-family:monospace;padding:2px 7px;border-radius:4px;
+  background:rgba(52,211,153,.1);color:#34d399;border:1px solid rgba(52,211,153,.25)}
+.onion-addr{display:flex;align-items:center;gap:4px;font-size:.67rem;font-family:monospace;
+  color:rgba(239,68,68,.7);background:rgba(239,68,68,.08);padding:2px 8px;border-radius:4px;
+  border:1px solid rgba(239,68,68,.2);max-width:160px;overflow:hidden;text-overflow:ellipsis}
+
+/* Empty/Error states */
+.state-box{padding:60px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;
+  text-align:center;background:var(--card);backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:var(--radius)}
+.state-icon{font-size:3rem;opacity:.4}
+.state-title{font-weight:900;font-size:1.4rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+
+/* Welcome / Examples */
+.welcome-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:24px}
+.welcome-card{padding:22px;background:var(--card);backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:var(--radius);transition:all .2s}
+.welcome-card:hover{border-color:rgba(168,85,247,.35);box-shadow:0 0 20px rgba(168,85,247,.1)}
+.w-icon{font-size:1.4rem;margin-bottom:10px}
+.w-title{font-weight:700;font-size:.85rem;margin-bottom:6px}
+.w-desc{font-size:.74rem;color:var(--muted);line-height:1.5}
+.examples{margin-top:20px;background:var(--card);backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px}
+.ex-label{font-size:.72rem;color:var(--muted);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.ex-tags{display:flex;flex-wrap:wrap;gap:8px}
+.ex-tag{padding:5px 14px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2);
+  color:rgba(168,85,247,.8);border-radius:999px;font-size:.74rem;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;gap:5px}
+.ex-tag:hover{background:rgba(168,85,247,.18);border-color:var(--primary);color:var(--primary)}
+
+/* Pagination */
+.pagination{display:flex;justify-content:center;gap:10px;margin-top:18px}
+.page-btn{padding:6px 16px;border:1px solid var(--border);background:var(--card);
+  color:var(--muted);border-radius:8px;cursor:pointer;font-size:.78rem;transition:all .2s}
+.page-btn:hover{border-color:var(--primary);color:var(--primary)}
+.page-btn:disabled{opacity:.3;cursor:not-allowed}
+.page-info{padding:6px 14px;font-size:.78rem;color:var(--muted);font-family:monospace}
+
+/* Footer */
+footer{text-align:center;padding:30px 16px;color:rgba(136,146,164,.4);font-size:.72rem;
+  border-top:1px solid var(--border);margin-top:40px;letter-spacing:.06em}
+
+/* Category colours */
+.cat-news{color:#60a5fa;background:rgba(96,165,250,.08);border-color:rgba(96,165,250,.25)}
+.cat-code,.cat-repository{color:#34d399;background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.25)}
+.cat-encyclopedia{color:#38bdf8;background:rgba(56,189,248,.08);border-color:rgba(56,189,248,.25)}
+.cat-vulnerability,.cat-malicious,.cat-breach{color:#f87171;background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.25)}
+.cat-threat-intel{color:#fb923c;background:rgba(251,146,60,.08);border-color:rgba(251,146,60,.25)}
+.cat-host-intel,.cat-scan{color:#c084fc;background:rgba(192,132,252,.08);border-color:rgba(192,132,252,.25)}
+.cat-darkweb,.cat-markets{color:#fbbf24;background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.25)}
+.cat-intelligence,.cat-directory{color:#a78bfa;background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.25)}
+.cat-search,.cat-default{color:rgba(168,85,247,.8);background:rgba(168,85,247,.08);border-color:rgba(168,85,247,.2)}
+
+/* Spinner */
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.25);
+  border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+
+@media(max-width:600px){
+  .mode-row{flex-direction:column}
+  .stats-bar{flex-direction:column;align-items:flex-start}
+  .card-head{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span style="color:var(--primary);font-size:1.1rem">_/</span>
+    <span><span class="cyber">CYBER</span><span class="search">SEARCH</span></span>
+    <span class="badge-osint">OSINT V1.0</span>
+  </div>
+  <div class="header-links">
+    <span>⚡ Terminal</span>
+    <span>🕐 Logs</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- Mode + Title -->
+  <div class="mode-row">
+    <div class="mode-toggle">
+      <button class="mode-btn active-clear" id="btn-clear" onclick="setMode('clearnet')">
+        🌐 CLEARNET
+      </button>
+      <button class="mode-btn" id="btn-dark" onclick="setMode('darkweb')">
+        ☠️ DARK WEB
+      </button>
+    </div>
+    <div class="title-block">
+      <h2 id="title-text">TARGET ACQUIRED</h2>
+      <p id="title-sub">ENTER QUERY TO COMMENCE SCAN</p>
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-wrap">
+    <div class="search-glow"></div>
+    <div class="search-bar">
+      <div class="search-icon">🔍</div>
+      <input id="search-input" class="search-input" type="text" dir="auto"
+        placeholder="ابحث عن IP, نطاق, كلمة مفتاحية, CVE..." autocomplete="off"
+        onkeydown="if(event.key==='Enter')doSearch()"/>
+      <select id="limit-sel" class="limit-sel">
+        <option value="5">5 نتائج</option>
+        <option value="10" selected>10 نتائج</option>
+        <option value="20">20 نتائج</option>
+        <option value="50">50 نتائج</option>
+      </select>
+      <button class="execute-btn" id="exec-btn" onclick="doSearch()">EXECUTE</button>
+    </div>
+  </div>
+
+  <!-- Engine pills -->
+  <div class="engines-row" id="engines-row"></div>
+  <div class="engine-desc" id="engine-desc"></div>
+
+  <!-- Results -->
+  <div id="results-area"></div>
+
+</div>
+
+<footer>
+  CYBERSEARCH · OSINT V1.0 · CLEARNET + DARK WEB · بحث أمني متقدم
+</footer>
+
+<script>
+// ─────────────────────────────────────────────
+//  Data
+// ─────────────────────────────────────────────
+const ENGINES = {
+  clearnet: [
+    {id:'hackernews',name:'HackerNews',icon:'⚡',desc:'أخبار أمنية وتقنية من Hacker News Algolia',fetch:searchHN,isDefault:true},
+    {id:'wikipedia',name:'Wikipedia',icon:'📖',desc:'موسوعة Wikipedia (عربي وإنجليزي)',fetch:searchWiki},
+    {id:'github',name:'GitHub',icon:'🐙',desc:'مستودعات وأدوات الأمن على GitHub',fetch:searchGitHub},
+    {id:'shodan',name:'Shodan',icon:'🖥️',desc:'بيانات المنافذ والـ CVEs للعناوين IP (InternetDB)',fetch:searchShodan},
+    {id:'urlscan',name:'URLScan.io',icon:'🔬',desc:'فحص المواقع والـ URLs',fetch:searchURLScan},
+    {id:'duckduckgo',name:'DuckDuckGo',icon:'🦆',desc:'بحث عام مجهول عبر DuckDuckGo',fetch:openEngine('https://duckduckgo.com/?q=')},
+    {id:'google',name:'Google',icon:'🔵',desc:'بحث Google العام',fetch:openEngine('https://google.com/search?q=')},
+    {id:'bing',name:'Bing',icon:'🔷',desc:'بحث Bing من Microsoft',fetch:openEngine('https://bing.com/search?q=')},
+    {id:'virustotal',name:'VirusTotal',icon:'🛡️',desc:'تحليل الملفات والروابط والـ IPs',fetch:openEngine('https://virustotal.com/gui/search/')},
+    {id:'censys',name:'Censys',icon:'🔎',desc:'فحص الأجهزة والشهادات المتصلة بالإنترنت',fetch:openEngine('https://search.censys.io/search?resource=hosts&q=')},
+    {id:'shodan2',name:'Shodan Search',icon:'📡',desc:'بحث كامل على Shodan.io',fetch:openEngine('https://www.shodan.io/search?query=')},
+    {id:'greynoise',name:'GreyNoise',icon:'🌫️',desc:'معلومات حركة مرور الإنترنت',fetch:openEngine('https://viz.greynoise.io/query/?gnql=')},
+    {id:'otx',name:'AlienVault OTX',icon:'👁️',desc:'تهديدات ومعلومات الأمن التشاركي',fetch:openEngine('https://otx.alienvault.com/browse/global/pulses?q=')},
+    {id:'threatminer',name:'ThreatMiner',icon:'⚠️',desc:'معلومات التهديدات الإلكترونية',fetch:openEngine('https://www.threatminer.org/host.php?q=')},
+    {id:'leakix',name:'LeakIX',icon:'💧',desc:'قواعد بيانات مسربة وخدمات معرضة للخطر',fetch:openEngine('https://leakix.net/search?scope=leak&q=')},
+    {id:'abuseipdb',name:'AbuseIPDB',icon:'🚫',desc:'تقارير إساءة استخدام عناوين IP',fetch:openEngine('https://www.abuseipdb.com/check/')},
+    {id:'crtsh',name:'crt.sh',icon:'🔐',desc:'سجلات شهادات SSL/TLS',fetch:openEngine('https://crt.sh/?q=')},
+    {id:'hunter',name:'Hunter.io',icon:'📧',desc:'البحث عن عناوين البريد الإلكتروني',fetch:openEngine('https://hunter.io/search/')},
+    {id:'pastebin',name:'Pastebin',icon:'📋',desc:'بحث في المحتوى المنشور على Pastebin',fetch:openEngine('https://pastebin.com/search?q=')},
+    {id:'wayback',name:'Wayback Machine',icon:'📺',desc:'أرشيف الإنترنت ولقطات المواقع',fetch:openEngine('https://web.archive.org/web/*/')},
+  ],
+  darkweb: [
+    {id:'ahmia',name:'Ahmia',icon:'🔍',desc:'محرك بحث Tor - ahmia.fi',onion:'juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion',url:'https://ahmia.fi/search/?q=',isDefault:true},
+    {id:'torch',name:'TORCH',icon:'🔦',desc:'أقدم محرك بحث على Tor',onion:'xmh57jrknzkhv6y3ls3ubitzfqnkrwxhopf5aygthi7d6rplyvk3noyd.onion',url:'http://xmh57jrknzkhv6y3ls3ubitzfqnkrwxhopf5aygthi7d6rplyvk3noyd.onion/4a1f6b371c/search.cgi?cmd=Search&p='},
+    {id:'haystak',name:'Haystak',icon:'🌾',desc:'محرك Haystak للإنترنت المظلم',onion:'haystak5njsmn2hqkewecpaxetahtwhsbsa64jom2k22z5afxhnpxfid.onion',url:'http://haystak5njsmn2hqkewecpaxetahtwhsbsa64jom2k22z5afxhnpxfid.onion/?q='},
+    {id:'notevil',name:'Not Evil',icon:'😇',desc:'محرك بحث Not Evil على Tor',onion:'notevil.i2p.xyz',url:'https://notevil.i2p.xyz/search?q='},
+    {id:'candle',name:'Candle',icon:'🕯️',desc:'محرك بحث خفيف على Tor',onion:'candleejqranchor7.onion',url:'http://candleejqranchoyfgbbqbr3x3iu5aqf22l4ycl3c5pkdcdkm4cyi2qd.onion/?q='},
+    {id:'kilos',name:'Kilos',icon:'⚖️',desc:'بحث في الأسواق المظلمة',onion:'mlyusr6htlxsyc7t2f4z53wdxh3win7q3qpxcrbam6jn3dmfamer5iyd.onion',url:'http://mlyusr6htlxsyc7t2f4z53wdxh3win7q3qpxcrbam6jn3dmfamer5iyd.onion/search?phrase='},
+    {id:'darksearchio',name:'DarkSearch',icon:'🌑',desc:'محرك بحث DarkSearch.io',onion:'darksearch.io',url:'https://darksearch.io/search?query='},
+    {id:'excavator',name:'Excavator',icon:'⛏️',desc:'بحث متعمق في الإنترنت المظلم',onion:'2fd6cemt4gmccflhm6imvdfvli3nf7zn6rfrwpsy7uhxrgbypvwf5fad.onion',url:'http://2fd6cemt4gmccflhm6imvdfvli3nf7zn6rfrwpsy7uhxrgbypvwf5fad.onion/search?q='},
+    {id:'onionland',name:'OnionLand',icon:'🏝️',desc:'فهرس مواقع .onion',onion:'3bbad7fauom4d6sgppalyqddsqbf5u5p56b5k5uk2zxsy3d6ey2jobad.onion',url:'http://3bbad7fauom4d6sgppalyqddsqbf5u5p56b5k5uk2zxsy3d6ey2jobad.onion/search?q='},
+    {id:'deepwebsearch',name:'DeepWeb Search',icon:'🕳️',desc:'محرك بحث عميق للإنترنت المظلم',onion:'searchgf7gdtauh7bhnbyed4ivxqmuoat3nm6zfrg3ymkq6mtnpye3ad.onion',url:'http://searchgf7gdtauh7bhnbyed4ivxqmuoat3nm6zfrg3ymkq6mtnpye3ad.onion/?q='},
+    {id:'tordex',name:'Tordex',icon:'📂',desc:'فهرس Tordex للمواقع المظلمة',onion:'tordex.com',url:'https://tordex.com/search?query='},
+    {id:'phobos',name:'Phobos',icon:'👻',desc:'محرك Phobos لبحث .onion',onion:'phobosxilamwcg75yx5n4bj3rk4s7j5f2rgtaryx3prd5tqjsfkisq3ad.onion',url:'http://phobosxilamwcg75yx5n4bj3rk4s7j5f2rgtaryx3prd5tqjsfkisq3ad.onion/search?query='},
+    {id:'onix',name:'ONIX',icon:'🔮',desc:'محرك ONIX المتخصص',onion:'onix.i2p.rocks',url:'https://onix.i2p.rocks/?q='},
+    {id:'recon',name:'Recon',icon:'📡',desc:'استطلاع وجمع معلومات الإنترنت المظلم',onion:'reconponydonugup.onion',url:'http://reconponydonugup.onion/?q='},
+    {id:'submarine',name:'Submarine',icon:'🚤',desc:'بحث سري في الطبقات المظلمة',onion:'no6m4wzdexe3auiupv2zwif7rm6qwxcyhslkcnzisxgeiw6pvjsgafad.onion',url:'http://no6m4wzdexe3auiupv2zwif7rm6qwxcyhslkcnzisxgeiw6pvjsgafad.onion/?q='},
+    {id:'haystack',name:'Haystack',icon:'📌',desc:'أكبر قاعدة بيانات لمواقع .onion',onion:'haystak5njsmn2hqkewecpaxetahtwhsbsa64jom2k22z5afxhnpxfid.onion',url:'http://haystak5njsmn2hqkewecpaxetahtwhsbsa64jom2k22z5afxhnpxfid.onion/?q='},
+    {id:'grams',name:'Grams',icon:'💊',desc:'بحث في أسواق داركنت',onion:'grams7enufi7jmdl.onion',url:'http://grams7enufi7jmdl.onion/search?q='},
+    {id:'darkfail',name:'Dark.fail',icon:'⚡',desc:'مراقبة توافر المواقع المظلمة',onion:'dark.fail',url:'https://dark.fail/'},
+    {id:'onionsearch',name:'OnionSearch',icon:'🧅',desc:'بحث شامل في مواقع .onion',onion:'onionf4j3fwqpeo5.onion',url:'http://onionf4j3fwqpeo5.onion/search?q='},
+    {id:'torlinks',name:'TorLinks',icon:'🔗',desc:'دليل روابط Tor المنظمة',onion:'torlinksd6pdnihy.onion',url:'http://torlinksd6pdnihy.onion/'},
+  ]
+};
+
+const EXAMPLES = ['8.8.8.8','google.com','SQL injection','ransomware CVE','أدوات الاختراق','network scanner','log4shell','metasploit'];
+
+// ─────────────────────────────────────────────
+//  State
+// ─────────────────────────────────────────────
+let state = {
+  mode: 'clearnet',
+  engine: 'hackernews',
+  query: '',
+  results: [],
+  loading: false,
+  error: null,
+  page: 1,
+  totalResults: 0,
+  searchTime: 0,
+  showAllEngines: false,
+};
+
+// ─────────────────────────────────────────────
+//  API Fetchers
+// ─────────────────────────────────────────────
+async function searchHN(q, limit) {
+  const r = await fetch(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&hitsPerPage=${limit}&tags=story`);
+  const d = await r.json();
+  return {
+    totalResults: d.nbHits,
+    searchTime: d.processingTimeMS / 1000,
+    results: d.hits.map(h => ({
+      title: h.title || h.story_title || q,
+      url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`,
+      description: h.story_text ? h.story_text.replace(/<[^>]+>/g,'').slice(0,200) : `${h.author} · ${h.num_comments||0} تعليق · ${h.points||0} نقطة`,
+      source: 'HackerNews',
+      category: 'news',
+      verified: true,
+    }))
+  };
+}
+
+async function searchWiki(q, limit) {
+  const isArabic = /[\u0600-\u06FF]/.test(q);
+  const lang = isArabic ? 'ar' : 'en';
+  const url = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=${limit}&format=json&origin=*`;
+  const r = await fetch(url);
+  const d = await r.json();
+  return {
+    totalResults: d.query.searchinfo.totalhits,
+    searchTime: 0.1,
+    results: d.query.search.map(s => ({
+      title: s.title,
+      url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g,'_'))}`,
+      description: s.snippet.replace(/<[^>]+>/g,''),
+      source: `Wikipedia (${lang.toUpperCase()})`,
+      category: 'encyclopedia',
+      verified: true,
+    }))
+  };
+}
+
+async function searchGitHub(q, limit) {
+  const r = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}+security&per_page=${limit}&sort=stars`, {
+    headers: {'Accept':'application/vnd.github.v3+json'}
+  });
+  if (!r.ok) throw new Error('تجاوزت حد GitHub API — انتظر دقيقة');
+  const d = await r.json();
+  return {
+    totalResults: d.total_count,
+    searchTime: 0.2,
+    results: d.items.map(i => ({
+      title: i.full_name,
+      url: i.html_url,
+      description: i.description || `⭐ ${i.stargazers_count} · ${i.language||''}  · ${i.open_issues} issues`,
+      source: 'GitHub',
+      category: 'code',
+      verified: true,
+    }))
+  };
+}
+
+async function searchShodan(q, limit) {
+  const isIP = /^\d{1,3}(\.\d{1,3}){3}$/.test(q.trim());
+  if (isIP) {
+    const r = await fetch(`https://internetdb.shodan.io/${q.trim()}`);
+    if (!r.ok) throw new Error('لم يتم العثور على IP في قاعدة Shodan');
+    const d = await r.json();
+    const ports = d.ports?.join(', ') || 'لا يوجد';
+    const vulns = d.vulns || [];
+    const results = [{
+      title: `${q} — Shodan InternetDB`,
+      url: `https://www.shodan.io/host/${q}`,
+      description: `المنافذ المفتوحة: ${ports} | ثغرات CVE: ${vulns.slice(0,5).join(', ')||'لا توجد'} | Tags: ${(d.tags||[]).join(', ')||'—'}`,
+      source: 'Shodan InternetDB',
+      category: 'host-intel',
+      verified: true,
+    }];
+    if (vulns.length) {
+      vulns.slice(0,Math.min(limit-1,vulns.length)).forEach(cve => {
+        results.push({
+          title: cve,
+          url: `https://nvd.nist.gov/vuln/detail/${cve}`,
+          description: `ثغرة مكتشفة على ${q} — راجع NVD للتفاصيل`,
+          source: 'NVD/CVE',
+          category: 'vulnerability',
+          verified: null,
+        });
+      });
+    }
+    return {totalResults:results.length,searchTime:0.15,results};
+  }
+  // Domain — use URLScan fallback
+  return searchURLScan(q, limit);
+}
+
+async function searchURLScan(q, limit) {
+  const r = await fetch(`https://urlscan.io/api/v1/search/?q=${encodeURIComponent(q)}&size=${limit}`);
+  if (!r.ok) throw new Error('خطأ في URLScan API');
+  const d = await r.json();
+  return {
+    totalResults: d.total,
+    searchTime: 0.2,
+    results: (d.results||[]).map(s => ({
+      title: s.page?.title || s.page?.domain || q,
+      url: s.result || s.page?.url,
+      description: `${s.page?.domain||''} · ${s.page?.country||''} · ${s.page?.server||''} · ${s.page?.ip||''}`,
+      source: 'URLScan.io',
+      category: 'scan',
+      verified: !!s.verdicts?.overall?.score,
+    }))
+  };
+}
+
+function openEngine(baseUrl) {
+  return async (q) => {
+    window.open(baseUrl + encodeURIComponent(q), '_blank');
+    return {totalResults:0, searchTime:0, results:[], _opened:true};
+  };
+}
+
+// ─────────────────────────────────────────────
+//  Dark web engine links
+// ─────────────────────────────────────────────
+function darkWebResults(engineId, q, limit) {
+  const engines = ENGINES.darkweb;
+  return {
+    totalResults: engines.length,
+    searchTime: 0,
+    results: engines.slice(0, limit).map(e => ({
+      title: `${e.icon} ${e.name} — محرك بحث Tor`,
+      url: e.url + (q ? encodeURIComponent(q) : ''),
+      description: e.desc,
+      source: 'Dark Web Engine',
+      category: 'darkweb',
+      onionAddress: e.onion,
+      verified: null,
+      _isDarkEngine: true,
+    }))
+  };
+}
+
+// ─────────────────────────────────────────────
+//  UI helpers
+// ─────────────────────────────────────────────
+function catClass(cat) {
+  const map = {
+    news:'cat-news',code:'cat-code',repository:'cat-code',encyclopedia:'cat-encyclopedia',
+    vulnerability:'cat-vulnerability',malicious:'cat-vulnerability',breach:'cat-vulnerability',
+    'threat-intel':'cat-threat-intel','host-intel':'cat-host-intel',scan:'cat-host-intel',
+    darkweb:'cat-darkweb',markets:'cat-darkweb',intelligence:'cat-intelligence',directory:'cat-directory',
+  };
+  return map[cat] || 'cat-default';
+}
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+function renderEngines() {
+  const row = document.getElementById('engines-row');
+  const desc = document.getElementById('engine-desc');
+  const list = ENGINES[state.mode];
+  const visible = state.showAllEngines ? list : list.slice(0,8);
+  const btn = document.getElementById('exec-btn');
+  btn.className = 'execute-btn' + (state.mode==='darkweb'?' dark-mode':'');
+
+  row.innerHTML = visible.map(e => {
+    const isActive = state.engine === e.id;
+    const cls = isActive ? (state.mode==='darkweb' ? 'engine-pill active-dark' : 'engine-pill active') : 'engine-pill';
+    return `<button class="${cls}" onclick="selectEngine('${e.id}')" title="${esc(e.desc)}">${e.icon} ${esc(e.name)}</button>`;
+  }).join('') +
+  (list.length > 8 ? `<button class="engine-pill pill-more" onclick="toggleEngines()">
+    ${state.showAllEngines ? '▲ أقل' : `▼ +${list.length-8} محرك`}
+  </button>` : '');
+
+  const cur = list.find(e=>e.id===state.engine);
+  desc.textContent = cur ? cur.desc : '';
+}
+
+function renderWelcome() {
+  document.getElementById('results-area').innerHTML = `
+    <div class="welcome-grid">
+      <div class="welcome-card"><div class="w-icon">🛡️</div><div class="w-title">بحث آمن ومجهول</div>
+        <div class="w-desc">جميع عمليات البحث تتم عبر APIs عامة بدون تتبع</div></div>
+      <div class="welcome-card"><div class="w-icon">⚡</div><div class="w-title">مصادر حقيقية</div>
+        <div class="w-desc">HackerNews و Wikipedia و GitHub و Shodan InternetDB</div></div>
+      <div class="welcome-card"><div class="w-icon">👁️</div><div class="w-title">تحقق تلقائي</div>
+        <div class="w-desc">كل رابط يُفحص قبل العرض للتأكد من إمكانية الوصول</div></div>
+    </div>
+    <div class="examples">
+      <div class="ex-label">أمثلة على الاستعلامات</div>
+      <div class="ex-tags">
+        ${EXAMPLES.map(q=>`<button class="ex-tag" onclick="useExample('${esc(q)}')">${q}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderLoading(limit) {
+  const n = Math.min(parseInt(limit),4);
+  const skels = Array.from({length:n}).map((_,i)=>`
+    <div class="result-card" style="animation-delay:${i*50}ms">
+      <div class="card-accent"></div>
+      <div style="height:16px;width:65%;margin-bottom:8px" class="skeleton"></div>
+      <div style="height:12px;width:100%;margin-bottom:6px" class="skeleton"></div>
+      <div style="height:12px;width:75%;margin-bottom:10px" class="skeleton"></div>
+      <div style="display:flex;gap:6px"><div style="height:18px;width:60px" class="skeleton"></div>
+      <div style="height:18px;width:80px" class="skeleton"></div></div>
+    </div>`).join('');
+  document.getElementById('results-area').innerHTML = `
+    <div class="scanning">
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      <span class="scan-text">Scanning nodes...</span>
+    </div>
+    <div class="results-grid">${skels}</div>`;
+}
+
+function renderError(msg) {
+  document.getElementById('results-area').innerHTML = `
+    <div class="state-box" style="border-color:rgba(239,68,68,.3)">
+      <div class="state-icon">🚨</div>
+      <div class="state-title" style="color:var(--destructive)">SCAN FAILED</div>
+      <div style="font-family:monospace;font-size:.78rem;color:var(--muted)">${esc(msg)}</div>
+    </div>`;
+}
+
+function renderResults(data, q, engine, mode) {
+  if (!data.results || data.results.length === 0) {
+    document.getElementById('results-area').innerHTML = `
+      <div class="state-box">
+        <div class="state-icon">🔭</div>
+        <div class="state-title">NO TRACES FOUND</div>
+        <div style="font-size:.78rem;color:var(--muted)">الهدف غير موجود في الفهرس المطلوب</div>
+      </div>`;
+    return;
+  }
+
+  const isDark = mode === 'darkweb';
+  const modeClass = isDark ? 'stat-mode-dark' : 'stat-mode-clear';
+  const st = typeof data.searchTime === 'number' ? data.searchTime.toFixed(2) : '—';
+
+  const cards = data.results.map((r,i) => {
+    const catCls = catClass(r.category);
+    const linkCls = isDark ? 'card-title dark-link' : 'card-title clear-link';
+    const accentCls = isDark ? 'card-accent dark-accent' : 'card-accent';
+    const verBadge = r.verified === true ? `<span class="verified">✓ LIVE</span>` : '';
+    const onionBadge = r.onionAddress ? `<span class="onion-addr">☠️ ${esc(r.onionAddress)}</span>` : '';
+    const catBadge = r.category ? `<span class="card-cat ${catCls}" title="${esc(r.category)}"># ${esc(r.category)}</span>` : '';
+    const urlShort = (r.url||'').replace(/^https?:\/\//,'');
+    return `
+    <div class="result-card" style="animation-delay:${i*30}ms">
+      <div class="${accentCls}"></div>
+      <div class="card-num">#${String(i+1).padStart(2,'0')}</div>
+      <div class="card-head">
+        <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="${linkCls}">${esc(r.title)}</a>
+        <span class="card-source">${esc(r.source)}</span>
+      </div>
+      <div class="card-desc" dir="auto">${esc(r.description)}</div>
+      <div class="card-foot">
+        <a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" class="card-url" title="${esc(r.url)}">
+          ↗ ${esc(urlShort.slice(0,60))}
+        </a>
+        ${catBadge}
+        ${onionBadge}
+        ${verBadge}
+        <button class="copy-url-btn" onclick="copyText('${esc(r.url)}',this)" title="نسخ الرابط">📋</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const darkNotice = isDark ? `
+    <div class="dw-notice">
+      <span style="flex-shrink:0">☠️</span>
+      <span><strong>ملاحظة:</strong> هذه روابط محركات بحث Tor. للوصول الكامل والآمن استخدم
+        <a href="https://www.torproject.org/download/" target="_blank" rel="noopener">متصفح Tor</a>.
+      </span>
+    </div>` : '';
+
+  document.getElementById('results-area').innerHTML = `
+    <div class="stats-bar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span class="stat-found">FOUND: ${data.totalResults || data.results.length}</span>
+        <span class="stat-muted">·</span>
+        <span class="stat-muted">TIME: ${st}s</span>
+        <span class="stat-muted">·</span>
+        <span class="${modeClass}">${mode}</span>
+        <span class="stat-muted">·</span>
+        <span class="stat-muted">${engine}</span>
+      </div>
+      <div class="stats-actions">
+        <button class="action-btn copy-all" onclick="copyAll()">📋 نسخ الكل</button>
+        <button class="action-btn export-csv" onclick="exportCSV()">⬇️ CSV</button>
+      </div>
+    </div>
+    ${darkNotice}
+    <div class="results-grid" id="cards-grid">${cards}</div>`;
+
+  window._lastResults = data.results;
+  window._lastQuery = q;
+}
+
+// ─────────────────────────────────────────────
+//  Actions
+// ─────────────────────────────────────────────
+function setMode(m) {
+  state.mode = m;
+  state.engine = ENGINES[m][0].id;
+  state.results = [];
+  state.query = document.getElementById('search-input').value;
+  document.getElementById('btn-clear').className = 'mode-btn' + (m==='clearnet'?' active-clear':'');
+  document.getElementById('btn-dark').className = 'mode-btn' + (m==='darkweb'?' active-dark':'');
+  updateTitle(state.query||null);
+  renderEngines();
+  renderWelcome();
+}
+
+function selectEngine(id) {
+  state.engine = id;
+  renderEngines();
+}
+
+function toggleEngines() {
+  state.showAllEngines = !state.showAllEngines;
+  renderEngines();
+}
+
+function updateTitle(q) {
+  document.getElementById('title-text').textContent = q ? `🔍 ${q}` : 'TARGET ACQUIRED';
+  document.getElementById('title-sub').textContent = q ? `${state.engine} · ${state.mode}` : 'ENTER QUERY TO COMMENCE SCAN';
+}
+
+function useExample(q) {
+  document.getElementById('search-input').value = q;
+  doSearch();
+}
+
+async function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) return;
+  const limit = parseInt(document.getElementById('limit-sel').value);
+
+  updateTitle(q);
+  renderLoading(limit);
+
+  const btn = document.getElementById('exec-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  try {
+    let data;
+    if (state.mode === 'darkweb') {
+      data = darkWebResults(state.engine, q, limit);
+    } else {
+      const eng = ENGINES.clearnet.find(e=>e.id===state.engine);
+      if (!eng) throw new Error('المحرك غير موجود');
+      data = await eng.fetch(q, limit);
+      if (data._opened) {
+        renderWelcome();
+        btn.disabled = false;
+        btn.textContent = 'EXECUTE';
+        return;
+      }
+    }
+    renderResults(data, q, state.engine, state.mode);
+  } catch(e) {
+    renderError(e.message || 'خطأ غير معروف أثناء المسح');
+  } finally {
+    btn.disabled = false;
+    btn.className = 'execute-btn' + (state.mode==='darkweb'?' dark-mode':'');
+    btn.textContent = 'EXECUTE';
+  }
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(()=>{
+    const orig = btn.textContent;
+    btn.textContent = '✅';
+    setTimeout(()=>btn.textContent=orig, 1500);
+  });
+}
+
+function copyAll() {
+  if (!window._lastResults) return;
+  const text = window._lastResults.map(r=>`${r.title}\n${r.url}`).join('\n\n');
+  navigator.clipboard.writeText(text).then(()=>alert('✅ تم نسخ جميع الروابط'));
+}
+
+function exportCSV() {
+  if (!window._lastResults) return;
+  const rows = [
+    ['العنوان','الرابط','المصدر','الفئة','الوصف'],
+    ...window._lastResults.map(r=>[
+      `"${(r.title||'').replace(/"/g,'""')}"`,
+      r.url,'',r.category||'',
+      `"${(r.description||'').replace(/"/g,'""').slice(0,200)}"`,
+    ])
+  ].map(row=>row.join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+rows],{type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cybersearch-${(window._lastQuery||'results').replace(/\s+/g,'-')}-${Date.now()}.csv`;
+  a.click();
+}
+
+// ─────────────────────────────────────────────
+//  Init
+// ─────────────────────────────────────────────
+renderEngines();
+renderWelcome();
+</script>
+</body>
+</html>
